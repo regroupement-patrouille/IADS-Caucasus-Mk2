@@ -1,4 +1,4 @@
-env.info("--- SKYNET VERSION: 3.6.1 ---")
+env.info("--- SKYNET VERSION: 3.6.1.prerelease ---")
 do -- skynet-iads-utils.lua
 --[[
 SkynetIADSUtils -- the handful of helpers Skynet used to borrow from MiST.
