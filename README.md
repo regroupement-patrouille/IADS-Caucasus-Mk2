@@ -85,3 +85,19 @@ python dcs-hotload/bin/hotload-setup.py boot-path --miz IADS-Caucasus_<date>.miz
 ```
 
 If a `.miz` with the value set goes out anyway, players only get the log line. To change the trigger itself (after moving this folder, for instance), treat it like any Mission Editor edit: `python build.py --hotload`, run `hotload-setup.py patch-miz --miz <file>.miz` or `boot-path --miz <file>.miz --set`, then `.\veaf-tools.exe mission extract <file>.miz .` brings it into `src/mission/`.
+
+#### SAM runs
+
+The runs this mission offers can be flown by AI, to watch in game how Skynet's sites behave (no verdict: a run that does not go as expected is looked into by hand). They need a `python build.py --hotload` build. Start one from **F10 → Hotload → SAM runs**, or from the mission folder:
+
+```powershell
+python dcs-hotload/bin/hotload.py run -e 'return Hotload.load(\"sam-runs\").sa10GudautaHarm()'
+python dcs-hotload/bin/hotload.py run -e 'return Hotload.load(\"sam-runs\").clear()'
+```
+
+| Run | What it does |
+|---|---|
+| SA10 Gudauta - HARM | an invisible AI F/A-18C spawns where the slot "SA10 Gudauta - BA - 88C" starts and fires its 4 AGM-88C at the tracking radar of `MAP-SAM SA-10 Gudauta`; shows the MAP network's map view |
+| Clear | removes what the runs spawned (the map view stays: "IADS Map" hides it) |
+
+Each weapon a run's aircraft fires is logged to `dcs.log` as a `SAM RUNS:` line. The code is in `dcs-hotload/user-lib/`: `sam-runs.lua` (the runs) and `aircraft.lua` (a reusable builder for an AI aircraft on a route, with its tasks and options); each F10 entry in `dcs-hotload/user-f10/SAM runs/` is a one-line call into it. Every run re-reads them, so an edit is live without restarting the mission.
