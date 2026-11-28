@@ -1,4 +1,4 @@
-env.info("--- SKYNET VERSION: 3.6.1.prerelease ---")
+env.info("--- SKYNET VERSION: 3.7.0 ---")
 do -- skynet-iads-utils.lua
 --[[
 SkynetIADSUtils -- the handful of helpers Skynet used to borrow from MiST.
@@ -1622,7 +1622,7 @@ SkynetIADS.__index = SkynetIADS
 
 -- Single source of truth for the shipped artifact's version. Read by
 -- build-tools/build-compiled-script.py and stamped into the banner it writes.
-SkynetIADS.version = "3.6.1"
+SkynetIADS.version = "3.7.0"
 
 SkynetIADS.database = samTypesDB
 
