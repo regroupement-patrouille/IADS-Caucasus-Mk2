@@ -3,8 +3,8 @@
 -- go as expected is analysed by hand (dcs.log: "SAM RUNS:" lines, and Skynet's own).
 --
 --   F10 > Hotload > SAM runs, or from the mission folder:
---   python dcs-hotload/bin/hotload.py run -e 'return Hotload.load("sam-runs").sa10GudautaHarm()'
---   python dcs-hotload/bin/hotload.py run -e 'return Hotload.load("sam-runs").clear()'
+--   python dcs-hotload/bin/hotload.py run -e "return Hotload.load('sam-runs').sa10GudautaHarm()"
+--   python dcs-hotload/bin/hotload.py run -e "return Hotload.load('sam-runs').clear()"
 --
 -- Needs the mission's MissionIads (src/scripts/mission-iads.lua) for the map view; the runs spawn without it.
 -------------------------------------------------------------------------------------------------------------------------------------------------------------

@@ -91,8 +91,8 @@ If a `.miz` with the value set goes out anyway, players only get the log line. T
 The runs this mission offers can be flown by AI, to watch in game how Skynet's sites behave (no verdict: a run that does not go as expected is looked into by hand). They need a `python build.py --hotload` build. Start one from **F10 → Hotload → SAM runs**, or from the mission folder:
 
 ```powershell
-python dcs-hotload/bin/hotload.py run -e 'return Hotload.load(\"sam-runs\").sa10GudautaHarm()'
-python dcs-hotload/bin/hotload.py run -e 'return Hotload.load(\"sam-runs\").clear()'
+python dcs-hotload/bin/hotload.py run -e "return Hotload.load('sam-runs').sa10GudautaHarm()"
+python dcs-hotload/bin/hotload.py run -e "return Hotload.load('sam-runs').clear()"
 ```
 
 | Run | What it does |
