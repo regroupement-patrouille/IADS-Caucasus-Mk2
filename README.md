@@ -97,7 +97,7 @@ python dcs-hotload/bin/hotload.py run -e "return Hotload.load('sam-runs').clear(
 
 | Run | What it does |
 |---|---|
-| SA10 Gudauta - HARM | an AI F/A-18C spawns where the slot "SA10 Gudauta - BA - 88C" starts, fires its 4 AGM-88C at the search radar (Big Bird) of `MAP-SAM SA-10 Gudauta` (the DCS AI never fires at its tracking radar), then turns back to its start point; it is visible (a dark SA-10 gives a HARM nothing to fire at) and does not react to threats. It gets its attack only once the radar emits (given while the radar is dark, the DCS AI never fires), so the run stays active until then. Shows the MAP network's map view |
-| Clear | removes what the runs spawned (the map view stays: "IADS Map" hides it) |
+| SA10 Gudauta - HARM | an AI F/A-18C spawns where the slot "SA10 Gudauta - BA - 88C" starts, fires its 4 AGM-88C at the search radar (Big Bird) of `MAP-SAM SA-10 Gudauta` (the DCS AI never fires at its tracking radar), then turns back to its start point; it is visible (a dark SA-10 gives a HARM nothing to fire at) and does not react to threats. It gets its attack only once the radar emits (given while the radar is dark, the DCS AI never fires), so the run stays active until then. Shows the MAP network's map view, without its coverage lines, unless it was already shown |
+| Clear | removes what the runs spawned, and hides the map views they showed (coverage lines back on) |
 
 Each weapon a run's aircraft fires is logged to `dcs.log` as a `SAM RUNS:` line. The code is in `dcs-hotload/user-lib/`: `sam-runs.lua` (the runs) and `aircraft.lua` (a reusable builder for an AI aircraft on a route, with its tasks and options); each F10 entry in `dcs-hotload/user-f10/SAM runs/` is a one-line call into it. Every run re-reads them, so an edit is live without restarting the mission.

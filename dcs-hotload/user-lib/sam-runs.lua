@@ -14,6 +14,7 @@ local Aircraft = Hotload.load("aircraft")
 SamRuns = SamRuns or {}
 SamRuns.spawned = SamRuns.spawned or {} -- group name -> true
 SamRuns.watchedShooters = SamRuns.watchedShooters or {} -- unit name -> { harmsLeft =, egress = { group =, points =, alt =, speed = } }
+SamRuns.shownMapViews = SamRuns.shownMapViews or {} -- network code -> true when a run showed its map view (clear hides only those)
 
 SamRuns.LogPrefix = "SAM RUNS: "
 SamRuns.AntiRadiationWeapons = 32768 -- Mission Editor weaponTable
@@ -143,17 +144,41 @@ end
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 -- Runs
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
---- Shows the network's map view; returns what to say about it.
-function SamRuns.showMapView(code)
+--- Shows (show true) the network's map view without its coverage lines, or hides (show false) a map view a run showed, its coverage
+--- lines back on for the F10 "IADS ..." menus. Returns what to say about it.
+function SamRuns.toggleMapView(code, show)
   local skynetIads = SamRuns.skynetIads(code)
   if not skynetIads then
     return "no " .. code .. " network: no map view"
   end
-  -- showMapView arms Skynet's timer: on the main state, not the run's coroutine
+  if not show and not SamRuns.shownMapViews[code] then
+    return code .. " map view not shown by a run: left as it is"
+  end
+
+  -- showMapView arms Skynet's timer, hiding removes it: on the main state, not the run's coroutine
   local ok, err = Hotload.callOnMain(function()
-    skynetIads:showMapView(true)
+    local coverage = SkynetIADSMapView.layers.coverage
+    if show then
+      -- a view already shown (from the F10 "IADS ..." menus) is left as it is, and clear leaves it too
+      if not skynetIads:isMapViewShown() then
+        skynetIads:getMapViewSettings():setLayer(coverage, false)
+        skynetIads:showMapView(true)
+        SamRuns.shownMapViews[code] = true
+      end
+    else
+      skynetIads:showMapView(false)
+      skynetIads:getMapViewSettings():setLayer(coverage, true)
+      SamRuns.shownMapViews[code] = nil
+    end
   end)
-  return ok and (code .. " map view shown") or ("map view failed: " .. tostring(err))
+  if not ok then
+    return code .. " map view failed: " .. tostring(err)
+  elseif not show then
+    return code .. " map view hidden"
+  elseif SamRuns.shownMapViews[code] then
+    return code .. " map view shown, no coverage lines"
+  end
+  return code .. " map view already shown: left as it is"
 end
 
 --- Gives the jet its HARM attack once the target radar emits, and returns what to say about it. Waits: the run stays active until then.
@@ -209,7 +234,7 @@ function SamRuns.sa10GudautaHarm()
   if not ok then
     Hotload.log("shot log failed: %s", tostring(err))
   end
-  local mapView = SamRuns.showMapView(run.network)
+  local mapView = SamRuns.toggleMapView(run.network, true)
 
   Hotload.log("%s: %s spawned %.0f km from %s (%s); %s", run.title, run.jet, Aircraft.distance(run.from, radarPoint) / 1000,
     radar:getName(), run.targetType, mapView)
@@ -218,7 +243,7 @@ function SamRuns.sa10GudautaHarm()
   return run.title .. ": " .. attack .. "; " .. mapView
 end
 
---- Removes every aircraft the runs spawned, and the shot log. The map view stays (F10 "IADS Map" hides it).
+--- Removes every aircraft the runs spawned, the shot log, and the map views the runs showed.
 function SamRuns.clear()
   local removed = {}
   for name in pairs(SamRuns.spawned) do
@@ -232,6 +257,15 @@ function SamRuns.clear()
     Hotload.log("removing the shot log failed: %s", tostring(err))
   end
   table.sort(removed)
+
+  local codes = {}
+  for code in pairs(SamRuns.shownMapViews) do
+    table.insert(codes, code)
+  end
+  for _, code in ipairs(codes) do
+    Hotload.log("%s", SamRuns.toggleMapView(code, false))
+  end
+
   return #removed == 0 and "SAM runs: nothing to remove" or ("SAM runs: removed " .. table.concat(removed, ", "))
 end
 
