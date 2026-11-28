@@ -23,26 +23,26 @@ Check your kneeboard for target coordinates and maps.
 
 The F10 menus "IADS Tbilissi" and "IADS Map" show or hide the Skynet status of each network and can deactivate it (every site then fights on its own); "IADS Tbilissi" can also blow up the command center.
 
-"Show/hide map view", in the same menus, draws the network on the F10 map and keeps the drawing current as sites go live or dark, lose their coverage or are destroyed. It is drawn for every coalition, blue included.
+"Show/hide map view", in the same menus, draws the network on the F10 map with [Skynet's map view](https://github.com/VEAF/Skynet-IADS/blob/develop/documentation/map-view.en.md) and keeps the drawing current as sites go live or dark, lose their coverage or are destroyed. It is drawn for every coalition, blue included.
 
 | Shape | Element | Colour |
 |---|---|---|
 | square | EW radar, or a SAM site acting as EW | blue live, grey dark, black silenced by a HARM |
-| triangle | SAM site (small, pointing down: point defence) | fill red live, grey dark, black silenced by a HARM, purple for a point defence shooting at a HARM; outline orange when autonomous (no radar covers it) |
+| triangle | SAM site (small, pointing down: point defence) | fill red live, grey dark, black silenced by a HARM, purple for a point defence defending against a HARM; outline orange when autonomous (no radar covers it) |
 | rectangle | command center | green powered, orange unpowered, red destroyed |
 | small square | command center power source | green, red destroyed |
-| red circle | engagement range of a live SAM site | |
+| red circle | go-live range of a live SAM site | |
 | solid blue line | coverage: EW radar → SAM site it covers (none to an autonomous site) | |
-| dashed grey line | point defence → the site it protects (solid red while held live against a HARM) | |
+| dashed grey line | point defence → the site it protects (solid purple while held live against a HARM) | |
 | dashed green line | command center → power source | |
 
-A destroyed element keeps its shape, with a dashed outline. Each shape carries its name.
+A destroyed element keeps its shape, with a dashed outline, at its last known position. Each shape carries its name.
 
-"Map view options", under the same menus, switches parts of the drawing on or off for that network: coverage lines (the heaviest part), point defence lines, range circles and labels. All are on by default. From a script: `iads:setMapViewOption("coverage", false)` (also `"pointDefence"`, `"rangeCircles"`, `"labels"`).
+"Map view options", under the same menus, switches parts of the drawing on or off for that network: coverage lines (the heaviest part), point defence lines, range circles and labels. All are on by default. From a script: `iads:getMapViewSettings():setLayer(SkynetIADSMapView.layers.coverage, false)` (also `pointDefence`, `rangeCircles`, `labels`).
 
 ## Building the mission
 
-Built with [VEAF Mission Creation Tools](https://github.com/VEAF/VEAF-Mission-Creation-Tools) v6 and [Skynet IADS](https://github.com/VEAF/Skynet-IADS) 3.6.0.
+Built with [VEAF Mission Creation Tools](https://github.com/VEAF/VEAF-Mission-Creation-Tools) v6 and [Skynet IADS](https://github.com/VEAF/Skynet-IADS) 3.6.1.
 
 ```powershell
 .\veaf-tools-updater.exe                         # install / update the VEAF tools and scripts (published/)
@@ -54,7 +54,7 @@ VEAF MCT v6 has no post-build hook, so `build.py` runs `.\veaf-tools.exe mission
 
 - `mission.yaml` — enabled modules (Skynet, QRA, map-marker toolbox), scripts, build steps.
 - `src/mission/` — the mission as saved by the DCS Mission Editor. After editing a built `.miz` in the editor, extract it back with `.\veaf-tools.exe mission extract <file>.miz .`. If that `.miz` came from `python build.py --hotload`, first run `python dcs-hotload/bin/hotload-setup.py boot-path --miz <file>.miz --clear`: otherwise the extract brings this machine's `BASE_HOTLOAD_PATH` into `src/mission/`, where it would be committed (`build.py` clears it in the `.miz` it writes, but a bare `.\veaf-tools.exe mission build` would keep it).
-- `src/scripts/` — `skynet-iads-vendored.lua` (Skynet IADS 3.6.0), `skynet-iads-mapview.lua` (the F10 map view, `SkynetIADS:setMapView`; written to move into Skynet later, it wraps Skynet functions rather than editing them) and `mission-iads.lua` (builds the two red networks from names, logs a `MISSION IADS:` report to `dcs.log`, adds the F10 menus). The mission loads and starts Skynet itself: VEAF MCT's SKYNET module is off, so the Skynet it bundles is not in the `.miz`. Keep SKYNET and SKYNET_MONITOR off in `mission.yaml`, otherwise VMCT loads its own copy as well. To update Skynet, replace `skynet-iads-vendored.lua` with the new release's compiled script. VMCT loads every `.lua` in `src/scripts/`, so keep nothing else there.
+- `src/scripts/` — `skynet-iads-vendored.lua` (Skynet IADS 3.6.1, map view included) and `mission-iads.lua` (builds the two red networks from names, logs a `MISSION IADS:` report to `dcs.log`, adds the F10 menus). The mission loads and starts Skynet itself: VEAF MCT's SKYNET module is off, so the Skynet it bundles is not in the `.miz`. Keep SKYNET and SKYNET_MONITOR off in `mission.yaml`, otherwise VMCT loads its own copy as well. To update Skynet, replace `skynet-iads-vendored.lua` with the new release's compiled script. VMCT loads every `.lua` in `src/scripts/`, so keep nothing else there.
 ### Red IADS naming
 
 The IADS is built from names, so red ground units must follow this scheme (network `TBS` = Tbilisi, `MAP` = the rest of the map):
@@ -85,3 +85,19 @@ python dcs-hotload/bin/hotload-setup.py boot-path --miz IADS-Caucasus_<date>.miz
 ```
 
 If a `.miz` with the value set goes out anyway, players only get the log line. To change the trigger itself (after moving this folder, for instance), treat it like any Mission Editor edit: `python build.py --hotload`, run `hotload-setup.py patch-miz --miz <file>.miz` or `boot-path --miz <file>.miz --set`, then `.\veaf-tools.exe mission extract <file>.miz .` brings it into `src/mission/`.
+
+#### SAM runs
+
+The runs this mission offers can be flown by AI, to watch in game how Skynet's sites behave (no verdict: a run that does not go as expected is looked into by hand). They need a `python build.py --hotload` build. Start one from **F10 → Hotload → SAM runs**, or from the mission folder:
+
+```powershell
+python dcs-hotload/bin/hotload.py run -e "return Hotload.load('sam-runs').sa10GudautaHarm()"
+python dcs-hotload/bin/hotload.py run -e "return Hotload.load('sam-runs').clear()"
+```
+
+| Run | What it does |
+|---|---|
+| SA10 Gudauta - HARM | an AI F/A-18C spawns where the slot "SA10 Gudauta - BA - 88C" starts, fires its 4 AGM-88C at the search radar (Big Bird) of `MAP-SAM SA-10 Gudauta` (the DCS AI never fires at its tracking radar), then turns back to its start point; it is visible (a dark SA-10 gives a HARM nothing to fire at) and does not react to threats. It gets its attack only once the radar emits (given while the radar is dark, the DCS AI never fires), so the run stays active until then. Shows the MAP network's map view, without its coverage lines, unless it was already shown |
+| Clear | removes what the runs spawned, and hides the map views they showed (coverage lines back on) |
+
+Each weapon a run's aircraft fires is logged to `dcs.log` as a `SAM RUNS:` line. The code is in `dcs-hotload/user-lib/`: `sam-runs.lua` (the runs) and `aircraft.lua` (a reusable builder for an AI aircraft on a route, with its tasks and options); each F10 entry in `dcs-hotload/user-f10/SAM runs/` is a one-line call into it. Every run re-reads them, so an edit is live without restarting the mission.

@@ -11,7 +11,7 @@
 --   TBS: Tbilisi, with a command center (TBS-CC Tbilissi) powered by TBS-CC Tbilissi Power
 --   MAP: every other scenario, no command center
 --
--- Needs skynet-iads-vendored.lua and skynet-iads-mapview.lua loaded before this file. Uses nothing from veafSkynet.
+-- Needs skynet-iads-vendored.lua (Skynet 3.6.1+, for its map view) loaded before this file. Uses nothing from veafSkynet.
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 MissionIads = {}
@@ -292,27 +292,28 @@ function MissionIads.toggleStatusDisplay(managedIads)
 end
 
 function MissionIads.toggleMapView(managedIads)
-  managedIads.skynetIads:setMapView(not managedIads.skynetIads:getMapView())
+  local skynetIads = managedIads.skynetIads
+  skynetIads:showMapView(not skynetIads:isMapViewShown())
 end
 
--- the parts of the map view that can be switched off, as F10 menu entries
+-- the layers of Skynet's map view that can be switched off, as F10 menu entries
 MissionIads.MapViewOptionMenus = {
-  { option = "coverage", title = "Show/hide coverage lines (EW -> SAM)" },
-  { option = "pointDefence", title = "Show/hide point defence lines" },
-  { option = "rangeCircles", title = "Show/hide range circles" },
-  { option = "labels", title = "Show/hide labels" },
+  { layer = SkynetIADSMapView.layers.coverage, title = "Show/hide coverage lines (EW -> SAM)" },
+  { layer = SkynetIADSMapView.layers.pointDefence, title = "Show/hide point defence lines" },
+  { layer = SkynetIADSMapView.layers.rangeCircles, title = "Show/hide range circles" },
+  { layer = SkynetIADSMapView.layers.labels, title = "Show/hide labels" },
 }
 
---- `choice` is { managedIads = ..., option = ... }: an F10 command passes a single argument.
+--- `choice` is { managedIads = ..., layer = ... }: an F10 command passes a single argument.
+--- The view's toggleLayer redraws at once when the view is shown.
 function MissionIads.toggleMapViewOption(choice)
-  local skynetIads = choice.managedIads.skynetIads
-  skynetIads:setMapViewOption(choice.option, not skynetIads:getMapViewOption(choice.option))
+  choice.managedIads.skynetIads:getMapView():toggleLayer(choice.layer)
 end
 
 function MissionIads.addMapViewOptionsMenu(managedIads, parentMenu)
   local optionsMenu = missionCommands.addSubMenu("Map view options", parentMenu)
   for _, entry in ipairs(MissionIads.MapViewOptionMenus) do
-    missionCommands.addCommand(entry.title, optionsMenu, MissionIads.toggleMapViewOption, { managedIads = managedIads, option = entry.option })
+    missionCommands.addCommand(entry.title, optionsMenu, MissionIads.toggleMapViewOption, { managedIads = managedIads, layer = entry.layer })
   end
 end
 
