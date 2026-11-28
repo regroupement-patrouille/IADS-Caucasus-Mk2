@@ -1,6 +1,6 @@
 {
   "PreferencesMap": {
-    "ProviderName": "Flappie",
+    "ProviderName": "EsriWorldShadedRelief",
     "Zoom": 9.0,
     "OverlayNames": [
       "Flappie Overlays"
@@ -49,7 +49,12 @@
     }
   ],
   "MizBopAirbases": [],
-  "MizBopGroups": [],
+  "MizBopGroups": [
+    {
+      "Id": 185,
+      "MapMarker": "RTS_HQ_000_R"
+    }
+  ],
   "MizBopUnits": [],
   "MizBopRoutePoints": [],
   "BopBriefingFolders": [
@@ -71,7 +76,7 @@
           "DisplayTitle": false,
           "Render": 1,
           "MapIncludeBaseLayers": true,
-          "HtmlFontSize": 15,
+          "HtmlFontSize": 14,
           "Parts": [
             {
               "Guid": "5a02d336-0d01-4663-912a-516574f0c2b9",
@@ -126,7 +131,7 @@
             {
               "Header": "",
               "ImagePath": "\\illustration.PNG",
-              "Guid": "19e3c807-426a-41d2-9430-d9b69a7c0034",
+              "Guid": "c859884a-6af0-42c3-9ad8-e27d8d06d754",
               "PartType": 8
             }
           ],
@@ -143,7 +148,7 @@
           "DisplayTitle": true,
           "Render": 3,
           "MapIncludeBaseLayers": true,
-          "HtmlFontSize": 15,
+          "HtmlFontSize": 13,
           "Parts": [
             {
               "PartGroupType": 1,
@@ -287,8 +292,8 @@
             }
           ],
           "MapData": {
-            "CenterLatitude": 42.90011265525328,
-            "CenterLongitude": 41.275634765625,
+            "CenterLatitude": 42.78733853172011,
+            "CenterLongitude": 41.28662109374989,
             "Zoom": 7.0,
             "CustomMarkers": []
           }
@@ -331,9 +336,9 @@
             }
           ],
           "MapData": {
-            "CenterLatitude": 41.733404580183745,
-            "CenterLongitude": 44.927215576171875,
-            "Zoom": 10.0,
+            "CenterLatitude": 41.70095034324353,
+            "CenterLongitude": 44.94308767047463,
+            "Zoom": 11.0,
             "CustomMarkers": []
           }
         },
