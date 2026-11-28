@@ -153,6 +153,15 @@ function Aircraft.spawn(spec)
   return group
 end
 
+--- Replaces the group's route (and the tasks on it) with one through `points` ({ x, y } each), at `alt` and `speed`.
+function Aircraft.flyRoute(group, points, alt, speed)
+  local route = {}
+  for i, point in ipairs(points) do
+    route[i] = Aircraft.waypoint(point, { alt = alt, speed = speed }, {})
+  end
+  group:getController():setTask({ id = "Mission", params = { route = { points = route } } })
+end
+
 --- Destroys the group named `name`; true when there was one.
 function Aircraft.destroy(name)
   local group = Group.getByName(name)

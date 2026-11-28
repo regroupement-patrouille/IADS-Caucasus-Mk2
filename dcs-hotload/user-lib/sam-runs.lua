@@ -13,7 +13,7 @@ local Aircraft = Hotload.load("aircraft")
 -- State that must survive a reload: what the runs spawned, and the shot handler registered with DCS
 SamRuns = SamRuns or {}
 SamRuns.spawned = SamRuns.spawned or {} -- group name -> true
-SamRuns.watchedShooters = SamRuns.watchedShooters or {} -- unit name -> true
+SamRuns.watchedShooters = SamRuns.watchedShooters or {} -- unit name -> { harmsLeft =, egress = { group =, points =, alt =, speed = } }
 
 SamRuns.LogPrefix = "SAM RUNS: "
 SamRuns.AntiRadiationWeapons = 32768 -- Mission Editor weaponTable
@@ -44,6 +44,7 @@ SamRuns.Sa10GudautaHarm = {
   site = "MAP-SAM SA-10 Gudauta",
   targetType = "S-300PS 40B6M tr",
   network = "MAP",
+  harms = 4, -- once all are fired, the jet turns back to where it came from
   from = { x = -256542.57, y = 410506.31 },
   alt = 9144,
   speed = 244.6,
@@ -82,23 +83,47 @@ function SamRuns.skynetIads(code)
 end
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
--- Shot log: every weapon a run's aircraft fires, in dcs.log. One handler for every run, registered once.
+-- Shot log: every weapon a run's aircraft fires, in dcs.log; once it has fired all its HARMs, it turns back.
+-- One handler for every run, registered once.
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
+function SamRuns.isHarm(weapon)
+  local desc = weapon:getDesc()
+  return desc ~= nil and desc.guidance == Weapon.GuidanceType.RADAR_PASSIVE
+end
+
+--- Gives the shooter its egress route; called from the event handler, on the main state.
+function SamRuns.turnBack(shooter, egress)
+  local group = Group.getByName(egress.group)
+  if not group or not group:isExist() then
+    return
+  end
+  Aircraft.flyRoute(group, egress.points, egress.alt, egress.speed)
+  SamRuns.log(string.format("t=%.1f %s: all HARMs fired, turning back", timer.getTime(), shooter))
+end
+
 function SamRuns.onShotEvent(_, event)
   if event.id ~= world.event.S_EVENT_SHOT or not event.initiator or not event.weapon then
     return
   end
   local ok, shooter = pcall(event.initiator.getName, event.initiator)
-  if not ok or not SamRuns.watchedShooters[shooter] then
+  local watch = ok and SamRuns.watchedShooters[shooter]
+  if not watch then
     return
   end
   local target = event.weapon:getTarget()
   SamRuns.log(string.format("t=%.1f %s fired %s at %s", timer.getTime(), shooter, event.weapon:getTypeName(), target and target:getName() or "no target"))
+  if watch.harmsLeft and SamRuns.isHarm(event.weapon) then
+    watch.harmsLeft = watch.harmsLeft - 1
+    if watch.harmsLeft <= 0 then
+      watch.harmsLeft = nil
+      SamRuns.turnBack(shooter, watch.egress)
+    end
+  end
 end
 
---- Run from Hotload.callOnMain: registers the handler on the first call only.
-function SamRuns.watchShots(unitName)
-  SamRuns.watchedShooters[unitName] = true
+--- Run from Hotload.callOnMain: registers the handler on the first call only. `watch`: { harmsLeft =, egress = } or {} to log only.
+function SamRuns.watchShots(unitName, watch)
+  SamRuns.watchedShooters[unitName] = watch
   if not SamRuns.shotHandler then
     SamRuns.shotHandler = { onEvent = SamRuns.onShotEvent }
     world.addEventHandler(SamRuns.shotHandler)
@@ -129,7 +154,8 @@ function SamRuns.showMapView(code)
   return ok and (code .. " map view shown") or ("map view failed: " .. tostring(err))
 end
 
---- One invisible F/A-18C fires its 4 HARMs at the SA-10 Gudauta's tracking radar.
+--- One F/A-18C fires its 4 HARMs at the SA-10 Gudauta's tracking radar, then flies back to its start point. Visible, so that the
+--- network sees it and wakes the SA-10 (a dark radar gives a HARM nothing to fire at); it does not react to threats.
 function SamRuns.sa10GudautaHarm()
   local run = SamRuns.Sa10GudautaHarm
   local radar = SamRuns.findUnitOfType(run.site, run.targetType)
@@ -148,14 +174,14 @@ function SamRuns.sa10GudautaHarm()
     speed = run.speed,
     payload = SamRuns.HornetHarmPayload,
     tasks = { Aircraft.attackUnitTask(radar, SamRuns.AntiRadiationWeapons, "All") },
-    invisible = true,
     ignoreThreats = true,
   })
   SamRuns.spawned[run.jet] = true
   local jetName = group:getUnit(1):getName()
 
+  local watch = { harmsLeft = run.harms, egress = { group = run.jet, points = { run.from }, alt = run.alt, speed = run.speed } }
   local ok, err = Hotload.callOnMain(function()
-    SamRuns.watchShots(jetName)
+    SamRuns.watchShots(jetName, watch)
   end)
   if not ok then
     Hotload.log("shot log failed: %s", tostring(err))
