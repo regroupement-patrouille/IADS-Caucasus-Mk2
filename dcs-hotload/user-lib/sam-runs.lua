@@ -17,6 +17,7 @@ SamRuns.watchedShooters = SamRuns.watchedShooters or {} -- unit name -> { harmsL
 
 SamRuns.LogPrefix = "SAM RUNS: "
 SamRuns.AntiRadiationWeapons = 32768 -- Mission Editor weaponTable
+SamRuns.EmissionTimeout = 900 -- sim seconds a run waits for its target radar to emit
 
 -- F/A-18C as the wingmen of the slot "SA10 Gudauta - BA - 88C": 4 AGM-88C, 2 AIM-9, 2 AIM-120C
 SamRuns.HornetHarmPayload = {
@@ -155,8 +156,28 @@ function SamRuns.showMapView(code)
   return ok and (code .. " map view shown") or ("map view failed: " .. tostring(err))
 end
 
+--- Gives the jet its HARM attack once the target radar emits, and returns what to say about it. Waits: the run stays active until then.
+--- The DCS AI picks its anti-radiation target when the attack task starts: given while the radar is dark, the task never fires,
+--- even once the radar emits (DCS 2.9, 2026-11-28). So the jet flies its route with no attack task until the radar is on.
+function SamRuns.attackWhenEmitting(group, radar)
+  local emitting = Hotload.waitFor(function()
+    return not group:isExist() or not radar:isExist() or radar:getRadar()
+  end, SamRuns.EmissionTimeout)
+  if not group:isExist() then
+    return "the jet is gone before " .. radar:getName() .. " emitted"
+  elseif not radar:isExist() then
+    return radar:getName() .. " is gone"
+  elseif not emitting then
+    return radar:getName() .. " never emitted"
+  end
+  group:getController():pushTask(Aircraft.attackUnitTask(radar, SamRuns.AntiRadiationWeapons, "All"))
+  local jetPoint = Aircraft.mapPointOf(group:getUnit(1))
+  return string.format("%s emitting: HARM attack given %.0f km out", radar:getName(), Aircraft.distance(jetPoint, Aircraft.mapPointOf(radar)) / 1000)
+end
+
 --- One F/A-18C fires its 4 HARMs at the SA-10 Gudauta's search radar, then flies back to its start point. Visible, so that the
 --- network sees it and wakes the SA-10 (a dark radar gives a HARM nothing to fire at); it does not react to threats.
+--- The run ends once the attack is given (see attackWhenEmitting).
 function SamRuns.sa10GudautaHarm()
   local run = SamRuns.Sa10GudautaHarm
   local radar = SamRuns.findUnitOfType(run.site, run.targetType)
@@ -175,7 +196,7 @@ function SamRuns.sa10GudautaHarm()
     speed = run.speed,
     payload = SamRuns.HornetHarmPayload,
     task = "SEAD", -- under "Nothing", the AI never fires its HARMs (DCS 2.9, 2026-11-28)
-    tasks = { Aircraft.attackUnitTask(radar, SamRuns.AntiRadiationWeapons, "All") },
+    tasks = {}, -- the attack comes once the radar emits
     ignoreThreats = true,
   })
   SamRuns.spawned[run.jet] = true
@@ -190,10 +211,11 @@ function SamRuns.sa10GudautaHarm()
   end
   local mapView = SamRuns.showMapView(run.network)
 
-  local summary = string.format("%s: %s spawned %.0f km from %s (%s); %s", run.title, run.jet, Aircraft.distance(run.from, radarPoint) / 1000,
+  Hotload.log("%s: %s spawned %.0f km from %s (%s); %s", run.title, run.jet, Aircraft.distance(run.from, radarPoint) / 1000,
     radar:getName(), run.targetType, mapView)
-  Hotload.log("%s", summary)
-  return summary
+  local attack = SamRuns.attackWhenEmitting(group, radar)
+  Hotload.log("%s", attack)
+  return run.title .. ": " .. attack .. "; " .. mapView
 end
 
 --- Removes every aircraft the runs spawned, and the shot log. The map view stays (F10 "IADS Map" hides it).
