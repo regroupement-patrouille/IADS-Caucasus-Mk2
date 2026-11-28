@@ -42,7 +42,8 @@ SamRuns.Sa10GudautaHarm = {
   title = "SA10 Gudauta - HARM",
   jet = "SAM run - SA10 Gudauta - HARM",
   site = "MAP-SAM SA-10 Gudauta",
-  targetType = "S-300PS 40B6M tr",
+  -- the search radar: the DCS AI F/A-18C never fires a HARM at the 40B6M tracking radar, even emitting (DCS 2.9, 2026-11-28)
+  targetType = "S-300PS 64H6E sr",
   network = "MAP",
   harms = 4, -- once all are fired, the jet turns back to where it came from
   from = { x = -256542.57, y = 410506.31 },
@@ -154,7 +155,7 @@ function SamRuns.showMapView(code)
   return ok and (code .. " map view shown") or ("map view failed: " .. tostring(err))
 end
 
---- One F/A-18C fires its 4 HARMs at the SA-10 Gudauta's tracking radar, then flies back to its start point. Visible, so that the
+--- One F/A-18C fires its 4 HARMs at the SA-10 Gudauta's search radar, then flies back to its start point. Visible, so that the
 --- network sees it and wakes the SA-10 (a dark radar gives a HARM nothing to fire at); it does not react to threats.
 function SamRuns.sa10GudautaHarm()
   local run = SamRuns.Sa10GudautaHarm
@@ -173,6 +174,7 @@ function SamRuns.sa10GudautaHarm()
     alt = run.alt,
     speed = run.speed,
     payload = SamRuns.HornetHarmPayload,
+    task = "SEAD", -- under "Nothing", the AI never fires its HARMs (DCS 2.9, 2026-11-28)
     tasks = { Aircraft.attackUnitTask(radar, SamRuns.AntiRadiationWeapons, "All") },
     ignoreThreats = true,
   })
